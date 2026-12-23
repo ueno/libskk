@@ -95,6 +95,39 @@ basic (void)
   destroy_context (context);
 }
 
+static void
+space_during_conversion (void)
+{
+  SkkContext *context = create_context (FALSE, TRUE);
+  GError *error = NULL;
+  SkkRule *rule = skk_rule_new ("tutcode", &error);
+
+  g_assert_no_error (error);
+  skk_context_set_typing_rule (context, rule);
+  g_object_unref (rule);
+
+  skk_context_process_key_events (context, "E SPC");
+  g_assert_cmpstr (skk_context_get_preedit (context), ==, "▽ー");
+
+  skk_context_reset (context);
+  skk_context_process_key_events (context, "G k e SPC q u");
+  g_assert_cmpstr (skk_context_get_preedit (context), ==, "▽らーゆ");
+  skk_context_process_key_events (context, "SPC");
+  g_assert_cmpstr (skk_context_get_preedit (context), ==, "▼らーゆ【】");
+
+  skk_context_reset (context);
+  rule = skk_rule_new ("default", &error);
+  g_assert_no_error (error);
+  skk_context_set_typing_rule (context, rule);
+  g_object_unref (rule);
+
+  /* "z SPC" is valid kana input, but default still converts on Space. */
+  skk_context_process_key_events (context, "A i z SPC");
+  g_assert_cmpstr (skk_context_get_preedit (context), ==, "▼愛");
+
+  g_object_unref (context);
+}
+
 int
 main (int argc, char **argv) {
   skk_init ();
@@ -102,5 +135,7 @@ main (int argc, char **argv) {
   g_test_add_func ("/libskk/context/dictionary",
                    dictionary);
   g_test_add_func ("/libskk/context/basic", basic);
+  g_test_add_func ("/libskk/context/space-during-conversion",
+                   space_during_conversion);
   return g_test_run ();
 }
