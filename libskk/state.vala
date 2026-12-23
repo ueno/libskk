@@ -984,6 +984,17 @@ namespace Skk {
                 }
             }
 
+            // In these direct-input rules, Space can finish a stroke.
+            if (command == "next-candidate" && key.code == ' ' &&
+                key.modifiers == 0) {
+                var rule_name = state.typing_rule.metadata.name;
+                var converter = state.okuri ? state.okuri_rom_kana_converter
+                                            : state.rom_kana_converter;
+                if ((rule_name == "tutcode" || rule_name == "tcode") &&
+                    converter.can_consume (' ', true, false))
+                    command = null;
+            }
+
             if (command == "next-candidate") {
                 if (state.rom_kana_converter.output.length == 0) {
                     if (state.surrounding_text != null) {
